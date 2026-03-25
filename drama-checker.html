@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Drama Checker — ใครถูก?</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700;800&family=Kanit:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #16161a;
+    --surface2: #1e1e24;
+    --border: #2a2a35;
+    --accent-a: #ff4d6d;
+    --accent-b: #4cc9f0;
+    --accent-neutral: #a0a0b0;
+    --text: #f0f0f5;
+    --text-muted: #7070888;
+    --glow-a: rgba(255,77,109,0.15);
+    --glow-b: rgba(76,201,240,0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Sarabun', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Noise overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    opacity: 0.4;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  .logo-tag {
+    display: inline-block;
+    font-family: 'Kanit', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--accent-a);
+    border: 1px solid var(--accent-a);
+    padding: 4px 12px;
+    border-radius: 2px;
+    margin-bottom: 16px;
+    opacity: 0.8;
+  }
+
+  h1 {
+    font-family: 'Kanit', sans-serif;
+    font-size: clamp(32px, 7vw, 52px);
+    font-weight: 900;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #ff4d6d 0%, #f8f8ff 50%, #4cc9f0 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 12px;
+  }
+
+  .subtitle {
+    color: var(--accent-neutral);
+    font-size: 15px;
+    font-weight: 300;
+    letter-spacing: 0.5px;
+  }
+
+  /* Input sections */
+  .sides {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+
+  @media (max-width: 560px) {
+    .sides { grid-template-columns: 1fr; }
+  }
+
+  .side-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    transition: border-color 0.3s;
+  }
+
+  .side-card.side-a { border-top: 3px solid var(--accent-a); }
+  .side-card.side-b { border-top: 3px solid var(--accent-b); }
+  .side-card.side-a:focus-within { box-shadow: 0 0 0 1px var(--accent-a), 0 8px 32px var(--glow-a); }
+  .side-card.side-b:focus-within { box-shadow: 0 0 0 1px var(--accent-b), 0 8px 32px var(--glow-b); }
+
+  .side-label {
+    font-family: 'Kanit', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .side-a .side-label { color: var(--accent-a); }
+  .side-b .side-label { color: var(--accent-b); }
+
+  .name-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'Sarabun', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .name-input:focus { border-color: currentColor; }
+  .side-a .name-input:focus { border-color: var(--accent-a); }
+  .side-b .name-input:focus { border-color: var(--accent-b); }
+
+  textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-family: 'Sarabun', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    resize: vertical;
+    min-height: 120px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  textarea::placeholder { color: #505060; }
+  textarea:focus { border-color: var(--border); }
+  .side-a textarea:focus { border-color: var(--accent-a); }
+  .side-b textarea:focus { border-color: var(--accent-b); }
+
+  /* Context */
+  .context-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 24px;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+
+  .context-label {
+    font-family: 'Kanit', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #a0a0b0;
+    margin-bottom: 10px;
+  }
+
+  .evidence-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #606075;
+    margin-top: 10px;
+    margin-bottom: 6px;
+    letter-spacing: 0.3px;
+  }
+
+  .upload-zone {
+    border: 1.5px dashed var(--border);
+    border-radius: 10px;
+    padding: 18px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    margin-bottom: 8px;
+  }
+
+  .upload-zone:hover { border-color: #505060; background: rgba(255,255,255,0.02); }
+  .upload-zone.drag-over { border-color: var(--accent-a); background: var(--glow-a); }
+  .side-b .upload-zone.drag-over { border-color: var(--accent-b); background: var(--glow-b); }
+
+  .upload-icon { font-size: 22px; margin-bottom: 6px; }
+  .upload-text { font-size: 13px; color: #a0a0b8; font-weight: 600; }
+  .upload-sub { font-size: 11px; color: #505060; margin-top: 3px; }
+
+  .img-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .img-thumb {
+    position: relative;
+    width: 72px;
+    height: 72px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .img-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .img-thumb .remove-btn {
+    position: absolute;
+    top: 2px; right: 2px;
+    background: rgba(0,0,0,0.7);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 18px; height: 18px;
+    font-size: 10px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    line-height: 1;
+  }
+
+  /* Submit */
+  .submit-btn {
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, var(--accent-a), #c9184a);
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-family: 'Kanit', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+    animation: fadeUp 0.6s 0.3s ease both;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .submit-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .submit-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(255,77,109,0.4); }
+  .submit-btn:hover::before { opacity: 1; }
+  .submit-btn:active:not(:disabled) { transform: translateY(0); }
+  .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Loading */
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 48px 20px;
+    animation: fadeUp 0.3s ease both;
+  }
+
+  .loading.active { display: block; }
+
+  .spinner {
+    width: 48px;
+    height: 48px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent-a);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+
+  .loading-text {
+    color: var(--accent-neutral);
+    font-size: 14px;
+    letter-spacing: 1px;
+  }
+
+  /* Result */
+  .result {
+    display: none;
+    animation: fadeUp 0.5s ease both;
+    margin-top: 32px;
+  }
+
+  .result.active { display: block; }
+
+  /* Verdict bar */
+  .verdict-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  .verdict-title {
+    font-family: 'Kanit', sans-serif;
+    font-size: 12px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--accent-neutral);
+    margin-bottom: 20px;
+  }
+
+  .score-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .score-label {
+    font-family: 'Kanit', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    width: 100px;
+    text-align: right;
+    color: var(--accent-a);
+    flex-shrink: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .score-label.right { text-align: left; color: var(--accent-b); }
+
+  .bar-track {
+    flex: 1;
+    height: 12px;
+    background: var(--surface2);
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .bar-fill-a {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    background: linear-gradient(90deg, var(--accent-a), #ff8fa3);
+    border-radius: 8px;
+    transition: width 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+    width: 0%;
+  }
+
+  .bar-fill-b {
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    background: linear-gradient(270deg, var(--accent-b), #90e0ef);
+    border-radius: 8px;
+    transition: width 1s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s;
+    width: 0%;
+  }
+
+  .winner-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 24px;
+    border-radius: 100px;
+    font-family: 'Kanit', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .winner-badge.a {
+    background: var(--glow-a);
+    border: 1px solid var(--accent-a);
+    color: var(--accent-a);
+  }
+
+  .winner-badge.b {
+    background: var(--glow-b);
+    border: 1px solid var(--accent-b);
+    color: var(--accent-b);
+  }
+
+  .winner-badge.neutral {
+    background: rgba(160,160,176,0.1);
+    border: 1px solid var(--accent-neutral);
+    color: var(--accent-neutral);
+  }
+
+  /* Analysis sections */
+  .analysis-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  @media (max-width: 560px) {
+    .analysis-grid { grid-template-columns: 1fr; }
+    .score-label { width: 70px; font-size: 11px; }
+  }
+
+  .analysis-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+  }
+
+  .analysis-card.full { grid-column: 1 / -1; }
+
+  .card-header {
+    font-family: 'Kanit', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent-neutral);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-header .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .dot-a { background: var(--accent-a); }
+  .dot-b { background: var(--accent-b); }
+  .dot-n { background: var(--accent-neutral); }
+
+  .card-body {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #c8c8d8;
+  }
+
+  .card-body p + p { margin-top: 8px; }
+
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    margin: 2px 2px;
+  }
+
+  .tag-a { background: rgba(255,77,109,0.15); color: var(--accent-a); }
+  .tag-b { background: rgba(76,201,240,0.15); color: var(--accent-b); }
+
+  .truth-box {
+    background: linear-gradient(135deg, rgba(255,77,109,0.08), rgba(76,201,240,0.08));
+    border: 1px solid var(--border);
+    border-left: 3px solid #f8c300;
+    border-radius: 0 8px 8px 0;
+    padding: 14px 16px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #e0e0f0;
+    margin-top: 8px;
+  }
+
+  .reset-btn {
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--accent-neutral);
+    font-family: 'Kanit', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    margin-top: 16px;
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .reset-btn:hover { border-color: var(--accent-neutral); color: var(--text); }
+
+  /* Animations */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Error */
+  .error-msg {
+    background: rgba(255,77,109,0.1);
+    border: 1px solid rgba(255,77,109,0.3);
+    border-radius: 10px;
+    padding: 14px 18px;
+    color: var(--accent-a);
+    font-size: 14px;
+    margin-top: 16px;
+    display: none;
+  }
+
+  .error-msg.active { display: block; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <header>
+    <div class="logo-tag">AI Drama Checker</div>
+    <h1>ใครถูก?</h1>
+    <p class="subtitle">วางดราม่าจาก X — AI วิเคราะห์อย่างเป็นกลาง</p>
+  </header>
+
+  <div id="form-section">
+    <div class="sides">
+      <div class="side-card side-a">
+        <div class="side-label">ฝั่ง A</div>
+        <input class="name-input" id="name-a" type="text" placeholder="ชื่อ / แอคเคาท์ฝั่ง A">
+        <textarea id="arg-a" placeholder="วางข้อความ, tweet, หรือสรุปจุดยืนของฝั่ง A ที่นี่... (ไม่บังคับถ้าอัปโหลดรูป)"></textarea>
+        <div class="evidence-label">📎 แคปหน้าจอ / หลักฐานรูปภาพ (ไม่บังคับ)</div>
+        <div class="upload-zone" id="upload-zone-a" onclick="document.getElementById('img-input-a').click()">
+          <div class="upload-icon">🖼️</div>
+          <div class="upload-text">คลิกหรือลากรูปมาวางได้เลย</div>
+          <div class="upload-sub">รองรับหลายรูป · JPG, PNG</div>
+          <input type="file" id="img-input-a" accept="image/*" multiple style="display:none" onchange="handleImages('a', this.files)">
+        </div>
+        <div class="img-preview" id="preview-a"></div>
+      </div>
+      <div class="side-card side-b">
+        <div class="side-label">ฝั่ง B</div>
+        <input class="name-input" id="name-b" type="text" placeholder="ชื่อ / แอคเคาท์ฝั่ง B">
+        <textarea id="arg-b" placeholder="วางข้อความ, tweet, หรือสรุปจุดยืนของฝั่ง B ที่นี่... (ไม่บังคับถ้าอัปโหลดรูป)"></textarea>
+        <div class="evidence-label">📎 แคปหน้าจอ / หลักฐานรูปภาพ (ไม่บังคับ)</div>
+        <div class="upload-zone" id="upload-zone-b" onclick="document.getElementById('img-input-b').click()">
+          <div class="upload-icon">🖼️</div>
+          <div class="upload-text">คลิกหรือลากรูปมาวางได้เลย</div>
+          <div class="upload-sub">รองรับหลายรูป · JPG, PNG</div>
+          <input type="file" id="img-input-b" accept="image/*" multiple style="display:none" onchange="handleImages('b', this.files)">
+        </div>
+        <div class="img-preview" id="preview-b"></div>
+      </div>
+    </div>
+
+    <div class="context-card">
+      <div class="context-label">บริบทเพิ่มเติม (ไม่บังคับ)</div>
+      <textarea id="context" style="min-height:80px" placeholder="เช่น ประวัติความเป็นมา, ประเด็นที่เถียงกัน, หรือ timeline ของเหตุการณ์..."></textarea>
+    </div>
+
+    <button class="submit-btn" id="analyze-btn" onclick="analyze()">
+      🔍 วิเคราะห์ดราม่า
+    </button>
+
+    <div class="error-msg" id="error-msg"></div>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div class="loading-text">AI กำลังวิเคราะห์อย่างเป็นกลาง...</div>
+  </div>
+
+  <div class="result" id="result"></div>
+
+</div>
+
+<script>
+// Image storage
+const images = { a: [], b: [] };
+
+function handleImages(side, files) {
+  Array.from(files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const base64 = e.target.result.split(',')[1];
+      const mediaType = file.type || 'image/jpeg';
+      images[side].push({ base64, mediaType, url: e.target.result });
+      renderPreviews(side);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderPreviews(side) {
+  const container = document.getElementById(`preview-${side}`);
+  container.innerHTML = images[side].map((img, i) => `
+    <div class="img-thumb">
+      <img src="${img.url}">
+      <button class="remove-btn" onclick="removeImage('${side}', ${i})">✕</button>
+    </div>
+  `).join('');
+}
+
+function removeImage(side, index) {
+  images[side].splice(index, 1);
+  renderPreviews(side);
+}
+
+// Drag & drop
+['a','b'].forEach(side => {
+  const zone = document.getElementById(`upload-zone-${side}`);
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    handleImages(side, e.dataTransfer.files);
+  });
+});
+
+async function analyze() {
+  const nameA = document.getElementById('name-a').value.trim() || 'ฝั่ง A';
+  const nameB = document.getElementById('name-b').value.trim() || 'ฝั่ง B';
+  const argA = document.getElementById('arg-a').value.trim();
+  const argB = document.getElementById('arg-b').value.trim();
+  const context = document.getElementById('context').value.trim();
+  const evidenceA = '';
+  const evidenceB = '';
+
+  if (!argA && !argB && images.a.length === 0 && images.b.length === 0) {
+    showError('กรุณากรอกข้อมูลหรืออัปโหลดรูปอย่างน้อยหนึ่งฝั่งก่อนนะคะ');
+    return;
+  }
+  if ((argA || images.a.length > 0) === false || (argB || images.b.length > 0) === false) {
+    showError('กรุณาใส่ข้อมูลทั้งสองฝั่งก่อนนะคะ');
+    return;
+  }
+
+  hideError();
+  setLoading(true);
+
+  const prompt = `คุณคือผู้วิเคราะห์ดราม่าบนโซเชียลมีเดียที่เป็นกลาง เชี่ยวชาญในการหาข้อเท็จจริงและวิเคราะห์ความสมเหตุสมผลของแต่ละฝั่ง
+หากมีรูปภาพแนบมา ให้อ่านเนื้อหาในรูปและนำมาใช้ประกอบการวิเคราะห์ด้วย
+
+ดราม่าที่ต้องวิเคราะห์:
+- ฝั่ง A (${nameA}): ${argA || '(ดูจากรูปภาพ)'}
+${images.a.length > 0 ? `- รูปหลักฐานฝั่ง A: ${images.a.length} รูป (แนบมาด้านล่าง)` : ''}
+- ฝั่ง B (${nameB}): ${argB || '(ดูจากรูปภาพ)'}
+${images.b.length > 0 ? `- รูปหลักฐานฝั่ง B: ${images.b.length} รูป (แนบมาด้านล่าง)` : ''}
+${context ? `- บริบทเพิ่มเติม: ${context}` : ''}
+
+กรุณาวิเคราะห์และตอบกลับในรูปแบบ JSON เท่านั้น โดยมี field ดังนี้:
+{
+  "scoreA": <คะแนนความน่าเชื่อถือ/เหตุผลของฝั่ง A 0-100>,
+  "scoreB": <คะแนนความน่าเชื่อถือ/เหตุผลของฝั่ง B 0-100>,
+  "winner": <"A", "B", หรือ "neutral">,
+  "winnerLabel": <ชื่อหรือฝ่ายที่มีเหตุผลถูกต้องมากกว่า หรือ "เสมอกัน">,
+  "summaryA": <สรุปจุดยืนและข้อโต้แย้งของฝั่ง A อย่างเป็นกลาง 2-3 ประโยค>,
+  "summaryB": <สรุปจุดยืนและข้อโต้แย้งของฝั่ง B อย่างเป็นกลาง 2-3 ประโยค>,
+  "strengthA": <จุดแข็งของข้อโต้แย้งฝั่ง A>,
+  "strengthB": <จุดแข็งของข้อโต้แย้งฝั่ง B>,
+  "weaknessA": <จุดอ่อนหรือปัญหาในข้อโต้แย้งฝั่ง A>,
+  "weaknessB": <จุดอ่อนหรือปัญหาในข้อโต้แย้งฝั่ง B>,
+  "hardTruth": <ความจริงที่ยากจะยอมรับ หรือประเด็นที่คนมักเข้าใจผิดในดราม่านี้>,
+  "credibilityA": <ระดับความน่าเชื่อถือ: "สูง" / "ปานกลาง" / "ต่ำ">,
+  "credibilityB": <ระดับความน่าเชื่อถือ: "สูง" / "ปานกลาง" / "ต่ำ">,
+  "evidenceNoteA": <หากมีรูปหลักฐานของฝั่ง A ให้วิเคราะห์ว่าสอดคล้องหรือขัดแย้งกับจุดยืนปัจจุบันอย่างไร ถ้าไม่มีให้ใส่ null>,
+  "evidenceNoteB": <หากมีรูปหลักฐานของฝั่ง B ให้วิเคราะห์ว่าสอดคล้องหรือขัดแย้งกับจุดยืนปัจจุบันอย่างไร ถ้าไม่มีให้ใส่ null>,
+  "mythFacts": [
+    { "myth": <ความเข้าใจผิดที่แพร่หลาย>, "fact": <ความจริงที่เกิดขึ้นจริง> },
+    { "myth": <ความเข้าใจผิดที่สอง>, "fact": <ความจริงที่สอง> }
+  ],
+  "shareableSummary": <สรุปสั้นๆ ภาษาง่าย 3-4 ประโยค สำหรับคนที่โดนเข้าใจผิดแชร์ให้คนอื่นอ่าน เพื่ออธิบายว่าเกิดอะไรขึ้นจริงๆ โดยไม่ต้องเข้าข้างใคร>
+}
+
+ตอบเป็นภาษาไทย เป็นกลาง ไม่เลือกข้าง แต่ให้ข้อมูลที่เป็นประโยชน์`;
+
+  // Build content array with text + all images
+  const contentParts = [];
+
+  // Add label for side A images
+  if (images.a.length > 0) {
+    contentParts.push({ type: 'text', text: `--- รูปหลักฐานของ ${nameA} (ฝั่ง A) ---` });
+    images.a.forEach((img, i) => {
+      contentParts.push({ type: 'text', text: `รูปที่ ${i+1} ของฝั่ง A:` });
+      contentParts.push({ type: 'image', source: { type: 'base64', media_type: img.mediaType, data: img.base64 } });
+    });
+  }
+
+  // Add label for side B images
+  if (images.b.length > 0) {
+    contentParts.push({ type: 'text', text: `--- รูปหลักฐานของ ${nameB} (ฝั่ง B) ---` });
+    images.b.forEach((img, i) => {
+      contentParts.push({ type: 'text', text: `รูปที่ ${i+1} ของฝั่ง B:` });
+      contentParts.push({ type: 'image', source: { type: 'base64', media_type: img.mediaType, data: img.base64 } });
+    });
+  }
+
+  // Add the main prompt last
+  contentParts.push({ type: 'text', text: prompt });
+
+  try {
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1500,
+        messages: [{ role: "user", content: contentParts }]
+      })
+    });
+
+    const data = await response.json();
+    const text = data.content.map(i => i.text || "").join("");
+    const clean = text.replace(/```json|```/g, "").trim();
+    const result = JSON.parse(clean);
+
+    showResult(result, nameA, nameB);
+  } catch (err) {
+    console.error(err);
+    showError('เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง');
+  }
+
+  setLoading(false);
+}
+
+function showResult(r, nameA, nameB) {
+  const credColor = (c) => c === 'สูง' ? '#4cc9f0' : c === 'ต่ำ' ? '#ff4d6d' : '#f8c300';
+  const winnerClass = r.winner === 'A' ? 'a' : r.winner === 'B' ? 'b' : 'neutral';
+  const winnerIcon = r.winner === 'A' ? '⚖️' : r.winner === 'B' ? '⚖️' : '🤝';
+
+  document.getElementById('result').innerHTML = `
+    <div class="verdict-wrap">
+      <div class="verdict-title">ผลการวิเคราะห์</div>
+      <div class="score-bar-wrap">
+        <span class="score-label">${nameA}</span>
+        <div class="bar-track">
+          <div class="bar-fill-a" id="bar-a"></div>
+          <div class="bar-fill-b" id="bar-b"></div>
+        </div>
+        <span class="score-label right">${nameB}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:0 112px;margin-bottom:20px;">
+        <span style="font-family:Kanit;font-size:20px;font-weight:900;color:var(--accent-a)">${r.scoreA}</span>
+        <span style="font-family:Kanit;font-size:20px;font-weight:900;color:var(--accent-b)">${r.scoreB}</span>
+      </div>
+      <div class="winner-badge ${winnerClass}">
+        ${winnerIcon} ${r.winnerLabel} ${r.winner !== 'neutral' ? 'มีเหตุผลมากกว่า' : ''}
+      </div>
+    </div>
+
+    <div class="analysis-grid">
+      <div class="analysis-card">
+        <div class="card-header"><span class="dot dot-a"></span>${nameA}</div>
+        <div class="card-body">
+          <p>${r.summaryA}</p>
+          <p style="margin-top:10px"><span class="tag tag-a">✓ จุดแข็ง</span><br>${r.strengthA}</p>
+          <p style="margin-top:8px"><span class="tag" style="background:rgba(255,77,109,0.1);color:#ff8fa3">✗ จุดอ่อน</span><br>${r.weaknessA}</p>
+          <p style="margin-top:10px;font-size:13px">ความน่าเชื่อถือ: <strong style="color:${credColor(r.credibilityA)}">${r.credibilityA}</strong></p>
+          ${r.evidenceNoteA ? `<p style="margin-top:10px;padding:10px 12px;background:rgba(255,77,109,0.07);border-radius:6px;font-size:13px;border-left:2px solid var(--accent-a)"><strong style="color:var(--accent-a);font-size:11px;letter-spacing:1px">📎 หลักฐานเก่า</strong><br style="margin-bottom:4px">${r.evidenceNoteA}</p>` : ''}
+        </div>
+      </div>
+
+      <div class="analysis-card">
+        <div class="card-header"><span class="dot dot-b"></span>${nameB}</div>
+        <div class="card-body">
+          <p>${r.summaryB}</p>
+          <p style="margin-top:10px"><span class="tag tag-b">✓ จุดแข็ง</span><br>${r.strengthB}</p>
+          <p style="margin-top:8px"><span class="tag" style="background:rgba(76,201,240,0.1);color:#90e0ef">✗ จุดอ่อน</span><br>${r.weaknessB}</p>
+          <p style="margin-top:10px;font-size:13px">ความน่าเชื่อถือ: <strong style="color:${credColor(r.credibilityB)}">${r.credibilityB}</strong></p>
+          ${r.evidenceNoteB ? `<p style="margin-top:10px;padding:10px 12px;background:rgba(76,201,240,0.07);border-radius:6px;font-size:13px;border-left:2px solid var(--accent-b)"><strong style="color:var(--accent-b);font-size:11px;letter-spacing:1px">📎 หลักฐานเก่า</strong><br style="margin-bottom:4px">${r.evidenceNoteB}</p>` : ''}
+        </div>
+      </div>
+
+      <div class="analysis-card full">
+        <div class="card-header"><span class="dot dot-n"></span>ความจริงที่ยากจะสื่อ</div>
+        <div class="truth-box">${r.hardTruth}</div>
+      </div>
+
+      <div class="analysis-card full">
+        <div class="card-header"><span class="dot" style="background:#f8c300"></span>Myth vs Fact — ความเข้าใจผิดที่แพร่หลาย</div>
+        <div class="card-body">
+          ${(r.mythFacts || []).map((mf, i) => `
+            <div style="margin-bottom:14px;${i > 0 ? 'padding-top:14px;border-top:1px solid var(--border)' : ''}">
+              <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:8px">
+                <span style="background:rgba(255,77,109,0.15);color:#ff8fa3;font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;flex-shrink:0;margin-top:2px">MYTH</span>
+                <span style="color:#a0a0b0;font-size:14px">${mf.myth}</span>
+              </div>
+              <div style="display:flex;align-items:flex-start;gap:10px">
+                <span style="background:rgba(76,201,240,0.15);color:#4cc9f0;font-size:11px;font-weight:700;padding:2px 10px;border-radius:4px;flex-shrink:0;margin-top:2px">FACT</span>
+                <span style="color:#e0e0f0;font-size:14px">${mf.fact}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="analysis-card full" style="border:1px solid rgba(248,195,0,0.3);background:linear-gradient(135deg,rgba(248,195,0,0.05),rgba(76,201,240,0.05))">
+        <div class="card-header"><span class="dot" style="background:#f8c300"></span>📢 สรุปแชร์ต่อ — สำหรับคนที่โดนเข้าใจผิด</div>
+        <div style="font-size:14px;line-height:1.8;color:#e8e8f0;margin-bottom:14px">${r.shareableSummary}</div>
+        <button onclick="copyShareable(this, \`${(r.shareableSummary||'').replace(/`/g,"'")}\`)" style="background:rgba(248,195,0,0.1);border:1px solid rgba(248,195,0,0.4);color:#f8c300;font-family:Kanit,sans-serif;font-size:13px;font-weight:600;padding:8px 18px;border-radius:8px;cursor:pointer;transition:all 0.2s">
+          📋 copy เพื่อแชร์
+        </button>
+      </div>
+    </div>
+
+    <button class="reset-btn" onclick="resetForm()">↩ วิเคราะห์ดราม่าใหม่</button>
+  `;
+
+  document.getElementById('result').classList.add('active');
+  document.getElementById('form-section').style.display = 'none';
+
+  setTimeout(() => {
+    const totalScore = r.scoreA + r.scoreB || 100;
+    document.getElementById('bar-a').style.width = (r.scoreA / totalScore * 100) + '%';
+    document.getElementById('bar-b').style.width = (r.scoreB / totalScore * 100) + '%';
+  }, 100);
+}
+
+function copyShareable(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✅ copied แล้ว!';
+    setTimeout(() => btn.textContent = '📋 copy เพื่อแชร์', 2000);
+  });
+}
+
+function resetForm() {
+  document.getElementById('result').classList.remove('active');
+  document.getElementById('result').innerHTML = '';
+  document.getElementById('form-section').style.display = 'block';
+  images.a = []; images.b = [];
+  renderPreviews('a'); renderPreviews('b');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function setLoading(show) {
+  document.getElementById('loading').className = 'loading' + (show ? ' active' : '');
+  document.getElementById('analyze-btn').disabled = show;
+  if (show) {
+    document.getElementById('form-section').style.opacity = '0.4';
+  } else {
+    document.getElementById('form-section').style.opacity = '1';
+  }
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent = msg;
+  el.classList.add('active');
+}
+
+function hideError() {
+  document.getElementById('error-msg').classList.remove('active');
+}
+</script>
+</body>
+</html>
